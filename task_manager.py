@@ -8,7 +8,7 @@ USERS_FILE = os.path.join(BASE_DIR, "user.txt")
 TASKS_FILE = os.path.join(BASE_DIR, "tasks.txt")
 
 
-# ==== HELPERS ====
+# *==== HELPERS ====
 # Take today's date
 def today_str() -> str:
     return date.today().isoformat()  # "2026-02-21"
@@ -160,7 +160,7 @@ def save_all_tasks(tasks):
 
 
 # Card display task
-def card_display_task(task, display_nr) -> None:
+def card_display_task(task, display_nr: int) -> None:
     print("-" * 40)
     if display_nr is not None:
         print(f"Task #{display_nr}")
@@ -177,7 +177,7 @@ def card_display_task(task, display_nr) -> None:
     )
 
 
-# ==== CLASSES ====
+# *==== CLASSES ====
 # Tasks
 class Task:
     def __init__(self, username, title, description, assigned_date, due_date, completed):
@@ -198,11 +198,13 @@ class Task:
         self.username = change_username_to
 
     # Change due date
+    def change_due_date(self, change_due_date_to):
+        self.due_date = change_due_date_to
 
 
-
-# ==== FUNCTIONS ====
-# login(users)
+# *==== FUNCTIONS ====
+# USER RELATED ----------------------------
+# Login
 def login(users) -> str:
     '''
     while loop
@@ -230,7 +232,7 @@ def login(users) -> str:
             continue
 
 
-# register_user(users)
+# Register users (admin only)
 def register_user(users: dict[str, str]) -> None:
     '''
     Add a new user to the registered users (user.txt)
@@ -289,6 +291,7 @@ def register_user(users: dict[str, str]) -> None:
         return
 
 
+# GENERAL TASKS RELATED ----------------------------
 # add_task(tasks)
 def add_task(tasks: list[Task], users: dict[str, str]) -> None:
     '''
@@ -374,7 +377,7 @@ def add_task(tasks: list[Task], users: dict[str, str]) -> None:
 
 
 # view_all_tasks(tasks)
-def view_all_tasks(tasks) -> None:
+def view_all_tasks(tasks: list[Task]) -> None:
     '''
     need tasks:
         display tasks as card
@@ -388,118 +391,8 @@ def view_all_tasks(tasks) -> None:
             card_display_task(task, index + 1)
 
 
-# view_my_tasks(tasks, current_user)
-def view_my_tasks(tasks: list[Task], current_user: str) -> None:
-    # todo continue here
-    # todo add part 2 requirements for (c)omplete, (e)dit
-    # todo possibly make this function more modular, thus other functions are ? in this function as it too has a menu
-    # todo https://chatgpt.com/g/g-p-69787d7416408191a1ef4dd042a73705-datascience-tasks/c/6999b44f-fb98-832f-904b-d1e7e52945a6
-    '''
-    need current_user & tasks
-    for each index, task in tasks
-        if username is the same as current user
-            (keeping count)
-            add to row
-            add counter, index tuple to lookup dict
-    tabulate matched tasks (summary version)
-
-    get input for which task to view in detail
-    match task number (from summary table) to index in tasks (using lookup dict)
-    display details of selected task
-
-    return: disp tabulate matched tasks/error
-    '''
-    print("\nMY TASKS\n")
-
-    # If no tasks
-    if not tasks:
-        print("There are currently no tasks. ")
-        return
-
-    # Prep to display summary of all my tasks
-    my_tasks_lookup = {}  # dict[int, int] (shown_number, index in tasks lists)
-    rows = []
-    counter = 0
-
-    # build rows
-    for index, task in enumerate(tasks):
-        if task.username == current_user:
-            # Increase counter for my tasks
-            counter += 1
-            # create row
-            rows.append([counter, task.title, task.due_date, task.completed])
-            # add to counter-index lookup dict
-            my_tasks_lookup[counter] = index
-
-    # if no my_tasks
-    if counter == 0:
-        print("You have no tasks assigned to you. ")
-        return
-
-    while True: # !
-        # Prep to display summary of all my tasks
-        my_tasks_lookup = {}  # dict[int, int] (shown_number, index in tasks lists)
-        rows = []
-        counter = 0
-
-        # build rows
-        for index, task in enumerate(tasks):
-            if task.username == current_user:
-                # Increase counter for my tasks
-                counter += 1
-                # create row
-                rows.append([counter, task.title, task.due_date, task.completed])
-                # add to counter-index lookup dict
-                my_tasks_lookup[counter] = index
-
-            # Display table of tasks (summary)
-            print(tabulate(rows, headers=["Nr", "Title", "Due Date", "Done"], tablefmt="simple"))
-
-        # todo change this menu: (m)ain menu, (d)etails of a task, (cu) chainge username, (cd) change due date
-        mtm_selection = input(
-            "\nMY TASKS MENU\n"
-            "d - view task details\n"
-            "c - complete a task"
-            "ed - edit due date\n"
-            "rt - reassign task\n"
-            "m - main menu\n"
-            ": "
-        ).strip().lower()
-
-
-        # Display details menu
-        selection = input(
-            "\nMY TASKS MENU\n"
-            f"- enter a task number (1-{counter}) for task details\n"
-            "- 'm' for main menu\n"
-            ": "
-        ).strip().lower()
-
-        # if no input
-        if not selection:
-            print("Please make a selection. ")
-            continue
-
-        # if m - main menu
-        if selection == "m":
-            return  # return to main menu
-
-        # if task number - dispaly task details
-        try:
-            selection_nr = int(selection)
-        except ValueError:
-            print("Please enter either a number or 'm'. ")
-
-        if 1 <= selection_nr <= counter:
-            # lookup selected_counter for task index in tasks
-            task_index = my_tasks_lookup[selection_nr]
-            # display task as card
-            card_display_task(tasks[task_index], selection_nr)
-        else:
-            print("That number is not on the list. ")
-
-
-def view_completed_tasks(tasks: list[Task], current_user) -> None:
+# View completed tasks (admin only)
+def view_completed_tasks(tasks: list[Task], current_user: str) -> None:
     '''
     check if any task is completed == Yes
     diplay in card format
@@ -523,6 +416,7 @@ def view_completed_tasks(tasks: list[Task], current_user) -> None:
         card_display_task(task, index + 1)
 
 
+# Delete task (admin only)
 def del_task(tasks: list[Task], current_user: str) -> None:
     # block non-admin users
     if current_user != "admin":
@@ -576,6 +470,150 @@ def del_task(tasks: list[Task], current_user: str) -> None:
             print("That number is not on the list. ")
 
 
+# MY TASKS RELATED ----------------------------
+# view_my_tasks() - (summary table view)
+def view_my_tasks(tasks: list[Task], current_user: str) -> dict:
+    '''
+    need current_user & tasks
+    for each index, task in tasks
+        if username is the same as current user
+            (keeping count)
+            add to row
+            add counter, index tuple to lookup dict
+    tabulate matched tasks (summary version)
+
+    R: print & my_tasks_lookup dict
+    '''
+    if not tasks:
+        print("There are currently no tasks. ")
+        return  # ? how will this affect my_tasks() that expects the lookup
+
+    my_tasks_lookup = {}  # dict[int, int] (shown_number, index in tasks lists)
+    rows = []
+    counter = 0
+
+    # build rows
+    for index, task in enumerate(tasks):
+        if task.username == current_user:
+            # Increase counter for my tasks
+            counter += 1
+            # create row
+            rows.append([counter, task.title, task.due_date, task.completed])
+            # add to counter-index lookup dict
+            my_tasks_lookup[counter] = index
+
+    # if no my_tasks
+    if counter == 0:
+        print("You have no tasks assigned to you. ")
+        return
+
+    # Display table of tasks (summary)
+    print(tabulate(rows, headers=["Nr", "Title", "Due Date", "Done"], tablefmt="simple"))
+    return my_tasks_lookup
+
+
+# Choose my task from view_my_tasks table
+def my_task_selection(my_tasks_lookup: dict) -> int:
+    '''
+    Get my_task number to match to index on tasks list (R: task_index)
+    '''
+    # if only one my_task - skip input and immediately display task card
+    if len(my_tasks_lookup) > 1:
+        task_index = my_tasks_lookup[1]
+        return task_index
+
+    while True:
+        my_task_selection = input(
+            "\nCHOOSE A TASK\n"
+            f"1-{len(my_tasks_lookup)} - enter the task number from the table\n"
+            "b - back "
+        ).strip().lower()
+
+        # if no input
+        if not my_task_selection:
+            print("Please make a selection. ")
+            continue
+
+        # if b - main menu
+        if my_task_selection == "b":
+            break  # return to mt_menu  # ? is this correct
+
+        # # if task number - match my_task to task index on tasks list
+        try:
+            my_task_selection = int(my_task_selection)
+        except ValueError:
+            print("Please enter either a number or 'b'. ")
+
+        if 1 <= my_task_selection <= len(my_tasks_lookup):
+            # lookup selected_counter for task index in tasks
+            task_index = my_tasks_lookup[my_task_selection]
+            return task_index
+
+
+# Mark as complete
+def mark_as_complete(Task: Task, tasks: list[Task]):
+    '''
+    marks task as complete
+    saves all tasks
+    print success
+    '''
+    Task.mark_as_complete()
+    save_all_tasks(tasks)
+    print("Success - marked as complete. ")
+
+
+# Change due date
+def change_due_date(Task: Task, tasks: list[Task]) -> None:
+    '''
+    gets user input for new date & validate input
+    changes due date to new date
+    saves all tasks
+    print success
+    '''
+    assigned_date_date = date.fromisoformat(Task.assigned_date)
+
+    while True:
+        # get user input
+        new_due_date_input = input("Due date (YYYY-MM-DD): ").strip()
+
+        # if incorrect date format
+        try:
+            new_due_date_date = datetime.strptime(new_due_date_input, "%Y-%m-%d").date()
+        except ValueError:
+            print("Please use the date format YYYY-MM-DD (eg. 2026-02-22). ")
+            continue
+
+        # if due date is before assigned_date
+        if new_due_date_date < assigned_date_date:
+            print("Due date cannot be before assigned date. ")
+            continue
+
+        # change due date to new due date & save
+        Task.change_due_date(new_due_date_input)
+        save_all_tasks(tasks)
+        print("Success - due date updated. ")
+        return
+
+# Reassign task (change username)
+def change_username(Task: Task, tasks: list[Task]):
+    '''
+    gets user input for new username & validate input
+    changes username to new username
+    saves all tasks
+    print success
+    '''
+    while True:
+        new_username_input = input("Reassign to (enter username): ").strip()
+        if new_username_input and new_username_input in users:
+            Task.change_username(new_username_input)
+            save_all_tasks(tasks)
+            print("Success - task reassigned ")
+            return
+        else:
+            print("Please enter a registered username. ")
+
+
+
 # ==== LISTS + VARIABLES + PREP ====
 users = read_all_users()  # dict
 tasks = read_all_tasks()  # list
@@ -612,28 +650,78 @@ while True:
             "e - exit\n"
         ).strip().lower()
 
-    # menu items only available to admin
+    # register user (admin only)
     if menu_choice == 'r':
         register_user(users)
 
+    # add task
     elif menu_choice == 'a':
         add_task(tasks, users)
 
+    # view all tasks
     elif menu_choice == 'va':
         view_all_tasks(tasks)
 
+    # my tasks
     elif menu_choice == 'vm':
         view_my_tasks(tasks, current_user)
 
+        # MY TASKS MENU
+        while True:
+            my_task_menu_choice = input(
+                    "\nMY TASKS MENU\n"
+                    "d - view task details\n"
+                    "c - complete a task"
+                    "ed - edit due date\n"
+                    "rt - reassign task\n"
+                    "m - main menu\n"
+                    ": "
+                ).strip().lower()
+
+            # reprint table to easy reference to my_task number
+            if my_task_menu_choice:
+                my_tasks_lookup = view_my_tasks(tasks, current_user)
+
+                # TASK SELECTION (from my tasks table - view my tasks)
+                while True:
+                    selection = my_task_selection(my_tasks_lookup)
+                    selected_task = tasks[selection]
+
+                    # View details
+                    if my_task_menu_choice == "d":
+                        card_display_task(selected_task, tasks)
+
+                    # Complete task
+                    if my_task_menu_choice == "c":
+                        mark_as_complete(selected_task, tasks)
+
+                    # Edit due date
+                    if my_task_menu_choice == "ed":
+                        change_due_date(selected_task, tasks)
+
+                    # Reassign task
+                    if my_task_menu_choice == "rt":
+                        change_username(selected_task, tasks)
+
+                    # Back to main menu
+                    if my_task_menu_choice == "m":
+                        break  # ? is this correct?
+
+                    else:
+                        print("Please choose an option from the menu. ")  # ? will this also catch blank input?
+
+    # view completed tasks (admin only)
     elif menu_choice == "vc":
         view_completed_tasks(tasks, current_user)
 
+    # delete task (admin only)
     elif menu_choice == "del":
         del_task(tasks, current_user)
 
+    # exit
     elif menu_choice == 'e':
         print('Goodbye!!!')
         exit()
 
     else:
-        print("Please choose an option from the menu. ")
+        print("Please choose an option from the menu. ")  # ? will this also catch blank input?
