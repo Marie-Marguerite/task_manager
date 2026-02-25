@@ -160,7 +160,7 @@ def save_all_tasks(tasks):
 
 
 # Card display task
-def card_display_task(task, display_nr: int) -> None:
+def card_display_task(task, display_nr: int | None = None) -> None:  # ? please explain how it works to make an argument optional
     print("-" * 40)
     if display_nr is not None:
         print(f"Task #{display_nr}")
@@ -460,6 +460,7 @@ def del_task(tasks: list[Task], current_user: str) -> None:
             selection_nr = int(selection)
         except ValueError:
             print("Please enter either a number or 'm'. ")
+            continue
 
         if 1 <= selection_nr <= len(tasks):
             deleted = tasks.pop(selection_nr - 1)
@@ -471,22 +472,105 @@ def del_task(tasks: list[Task], current_user: str) -> None:
 
 
 # MY TASKS RELATED ----------------------------
+def manage_my_tasks(tasks: list[Task], current_user: str, users: dict):
+    '''
+    shows summary table
+    gets user selection for a specific tasks
+    matches selected user task to taks in tasks
+    shows selected task as card
+    get task action choice from my task menu
+    apply action (call various functions, each function:
+        - gets required input,
+        - validates,
+        - applies action,
+        - saves,
+        - prints success/error message)
+    '''
+    while True:
+        # show summary table
+        my_task_lookup = view_my_tasks(tasks, current_user)
+
+        if not my_task_lookup:
+            return
+
+        # get input my task selection
+        selection = input(
+            "\nEnter the task number to select it; or \n"
+            "Enter -1 for main menu.\n"
+            ":"
+        ).strip()
+
+        # if -1 - back to main menu
+        if selection == "-1":
+            return
+
+        # validate - is number entered
+        try:
+            selection = int(selection)
+        except ValueError:
+            print("Be sure to enter a number from the table. ")
+            continue
+
+        # validate - is on my tasks list
+        if selection not in my_task_lookup:
+            print("Please enter a corresponding task number from the table. ")
+            continue
+
+        # select the task
+        task_index = my_task_lookup[selection]
+        selected_task = tasks[task_index]
+
+        # show full task card
+        card_display_task(selected_task)
+
+        # Block edits if completed
+        if selected_task.completed == "Yes":
+            print("Completed tasks can not be edited. ")
+            continue
+
+        # show submenu (my task edits)
+        my_task_menu_choice = input(
+            "\nMY TASKS MENU\n"
+            "d - view task details\n"
+            "c - complete a task"
+            "cd - change due date\n"
+            "rt - reassign task\n"
+            "-1 - back to my tasks table\n"
+            ": "
+        ).strip().lower()
+
+        if my_task_menu_choice == "-1":
+            continue
+
+        # complete
+        if my_task_menu_choice == "c":
+            mark_as_complete(selected_task, tasks)
+
+        # edit due date
+        elif my_task_menu_choice == "cd":
+            change_due_date(selected_task, tasks)
+
+        # reassign task
+        elif my_task_menu_choice == "rt":
+            change_username(selected_task, tasks, users)
+
+        else:
+            print("Please choose an option from the menu. ")
+
+
 # view_my_tasks() - (summary table view)
 def view_my_tasks(tasks: list[Task], current_user: str) -> dict:
     '''
-    need current_user & tasks
-    for each index, task in tasks
-        if username is the same as current user
-            (keeping count)
-            add to row
-            add counter, index tuple to lookup dict
+    loops through tasks and matches Task to current user
+    - counts the number of matches
+    - adds match to row (for tabulate)
+    - stores/builds a lookup dict (int, int): (counter, index)
     tabulate matched tasks (summary version)
-
-    R: print & my_tasks_lookup dict
+    R: my_tasks_lookup dict
     '''
     if not tasks:
         print("There are currently no tasks. ")
-        return  # ? how will this affect my_tasks() that expects the lookup
+        return
 
     my_tasks_lookup = {}  # dict[int, int] (shown_number, index in tasks lists)
     rows = []
@@ -508,46 +592,9 @@ def view_my_tasks(tasks: list[Task], current_user: str) -> dict:
         return
 
     # Display table of tasks (summary)
-    print(tabulate(rows, headers=["Nr", "Title", "Due Date", "Done"], tablefmt="simple"))
+    print("\n")
+    print(tabulate(rows, headers=["Nr", "MY TASKS", "Due Date", "Done"], tablefmt="simple"))
     return my_tasks_lookup
-
-
-# Choose my task from view_my_tasks table
-def my_task_selection(my_tasks_lookup: dict) -> int:
-    '''
-    Get my_task number to match to index on tasks list (R: task_index)
-    '''
-    # if only one my_task - skip input and immediately display task card
-    if len(my_tasks_lookup) > 1:
-        task_index = my_tasks_lookup[1]
-        return task_index
-
-    while True:
-        my_task_selection = input(
-            "\nCHOOSE A TASK\n"
-            f"1-{len(my_tasks_lookup)} - enter the task number from the table\n"
-            "b - back "
-        ).strip().lower()
-
-        # if no input
-        if not my_task_selection:
-            print("Please make a selection. ")
-            continue
-
-        # if b - main menu
-        if my_task_selection == "b":
-            break  # return to mt_menu  # ? is this correct
-
-        # # if task number - match my_task to task index on tasks list
-        try:
-            my_task_selection = int(my_task_selection)
-        except ValueError:
-            print("Please enter either a number or 'b'. ")
-
-        if 1 <= my_task_selection <= len(my_tasks_lookup):
-            # lookup selected_counter for task index in tasks
-            task_index = my_tasks_lookup[my_task_selection]
-            return task_index
 
 
 # Mark as complete
@@ -594,8 +641,9 @@ def change_due_date(Task: Task, tasks: list[Task]) -> None:
         print("Success - due date updated. ")
         return
 
+
 # Reassign task (change username)
-def change_username(Task: Task, tasks: list[Task]):
+def change_username(Task: Task, tasks: list[Task], users: dict) -> None:
     '''
     gets user input for new username & validate input
     changes username to new username
@@ -611,7 +659,6 @@ def change_username(Task: Task, tasks: list[Task]):
             return
         else:
             print("Please enter a registered username. ")
-
 
 
 # ==== LISTS + VARIABLES + PREP ====
@@ -664,51 +711,7 @@ while True:
 
     # my tasks
     elif menu_choice == 'vm':
-        view_my_tasks(tasks, current_user)
-
-        # MY TASKS MENU
-        while True:
-            my_task_menu_choice = input(
-                    "\nMY TASKS MENU\n"
-                    "d - view task details\n"
-                    "c - complete a task"
-                    "ed - edit due date\n"
-                    "rt - reassign task\n"
-                    "m - main menu\n"
-                    ": "
-                ).strip().lower()
-
-            # reprint table to easy reference to my_task number
-            if my_task_menu_choice:
-                my_tasks_lookup = view_my_tasks(tasks, current_user)
-
-                # TASK SELECTION (from my tasks table - view my tasks)
-                while True:
-                    selection = my_task_selection(my_tasks_lookup)
-                    selected_task = tasks[selection]
-
-                    # View details
-                    if my_task_menu_choice == "d":
-                        card_display_task(selected_task, tasks)
-
-                    # Complete task
-                    if my_task_menu_choice == "c":
-                        mark_as_complete(selected_task, tasks)
-
-                    # Edit due date
-                    if my_task_menu_choice == "ed":
-                        change_due_date(selected_task, tasks)
-
-                    # Reassign task
-                    if my_task_menu_choice == "rt":
-                        change_username(selected_task, tasks)
-
-                    # Back to main menu
-                    if my_task_menu_choice == "m":
-                        break  # ? is this correct?
-
-                    else:
-                        print("Please choose an option from the menu. ")  # ? will this also catch blank input?
+        manage_my_tasks(tasks, current_user, users)
 
     # view completed tasks (admin only)
     elif menu_choice == "vc":
@@ -724,4 +727,4 @@ while True:
         exit()
 
     else:
-        print("Please choose an option from the menu. ")  # ? will this also catch blank input?
+        print("Please choose an option from the menu. ")
