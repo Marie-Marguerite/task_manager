@@ -60,7 +60,7 @@ def read_all_users() -> dict[str, str]:
         with open(USERS_FILE, "w", encoding="utf-8") as file:
             file.write("admin, adm1n\n")
         users["admin"] = "adm1n"
-        print("Default admin user created (admin - adm1n).")
+        print("\nDefault admin user created (admin - adm1n).")
 
     return users
 
@@ -79,7 +79,7 @@ def save_users(users) -> None:
             for username, password in users.items():
                 file.write(f"{username}, {password}\n")
     except Exception as e:
-        print(f"Save users error: {e}")
+        print(f"\nSave users error: {e}")
 
 
 # Read tasks
@@ -98,7 +98,7 @@ def read_all_tasks():
                 # if no data in line
                 if not line:
                     continue
-                # split out data
+                # split out
                 data = line.split(", ")
 
                 # if line data is wrong
@@ -113,7 +113,7 @@ def read_all_tasks():
                 # add to tasks lists
                 tasks.append(task)
     except FileNotFoundError:
-        print("Task file not found")
+        return
 
     return tasks
 
@@ -122,7 +122,6 @@ def read_all_tasks():
 def save_task(task, tasks) -> None:
     '''
     append new task to tasks list & tasks.txt
-
     Retrun: None
     '''
     try:
@@ -140,7 +139,7 @@ def save_task(task, tasks) -> None:
             # add Task obj to tasks list
             tasks.append(task)
     except Exception as e:
-        print(f"Save tasks error: {e}")
+        print(f"\nSave tasks error: {e}")
 
 
 # Save all tasks
@@ -227,10 +226,10 @@ def login(users) -> str:
                 if password and users[username] == password:
                     return username
                 else:
-                    print(f"Please enter a valid password for {username}. ")
+                    print(f"\nPlease enter a valid password for {username}. ")
                     continue
         else:
-            print("Please enter a registered username: ")
+            print("\nPlease enter a registered username: ")
             continue
 
 
@@ -261,11 +260,11 @@ def register_user(users: dict[str, str]) -> None:
     while True:
         username = input("Username: ").strip()
         if not username:
-            print("please enter a username. ")
+            print("\nPlease enter a username. ")
             continue
 
         if username in users:
-            print(f"The username {username} already exists. Please enter a unique username. ")
+            print(f"\nThe username {username} already exists. Please enter a unique username. ")
             continue
 
         # get password input
@@ -274,7 +273,7 @@ def register_user(users: dict[str, str]) -> None:
 
             # if too short
             if len(password) < 5:
-                print("Please enter a password with a minimum of 5 characters. ")
+                print("\nPlease enter a password with a minimum of 5 characters. ")
                 continue
 
             # confirm password
@@ -282,14 +281,14 @@ def register_user(users: dict[str, str]) -> None:
 
             # if password mismatch
             if password != confirm_password:
-                print("Passwords do not match. ")
+                print("\nPasswords do not match. ")
                 continue
 
             break
 
         users[username] = password
         save_users(users)
-        print(f"User registered: {username}")
+        print(f"\nUser registered: {username}")
         return
 
 
@@ -324,7 +323,7 @@ def add_task(tasks: list[Task], users: dict[str, str]) -> None:
             username = username_input
             break
         else:
-            print("Please enter a registered username. ")
+            print("\nPlease enter a registered username. ")
 
     # title
     while True:
@@ -333,7 +332,7 @@ def add_task(tasks: list[Task], users: dict[str, str]) -> None:
             title = title_input.title()
             break
         else:
-            print("Please enter a title for the task. ")
+            print("\nPlease enter a title for the task. ")
 
     # description
     while True:
@@ -346,7 +345,7 @@ def add_task(tasks: list[Task], users: dict[str, str]) -> None:
                 print("Discription is too long (max 150 characters). ")
                 continue
         else:
-            print("Please enter a task description. ")
+            print("\nPlease enter a task description. ")
 
     # assigned date
     assigned_date_str = today_str()
@@ -361,12 +360,12 @@ def add_task(tasks: list[Task], users: dict[str, str]) -> None:
         try:
             due_date_date = datetime.strptime(due_date_input, "%Y-%m-%d").date()
         except ValueError:
-            print("Please use the date format YYYY-MM-DD (eg. 2026-02-22). ")
+            print("\nPlease use the date format YYYY-MM-DD (eg. 2026-02-22). ")
             continue
 
         # if due date is before assigned_date
         if due_date_date < assigned_date_date:
-            print("Due date cannot be before assigned date (today). ")
+            print("\nDue date cannot be before assigned date (today). ")
             continue
 
         due_date = due_date_input  # str
@@ -375,7 +374,7 @@ def add_task(tasks: list[Task], users: dict[str, str]) -> None:
     # CREATE TASK AND APPEND
     task = Task(username, title, description, assigned_date_str, due_date, completed)
     save_task(task, tasks)
-    print(f"Task created: {task.title}")
+    print(f"\nTask created: {task.title}. ")
 
 
 # view_all_tasks(tasks)
@@ -387,7 +386,7 @@ def view_all_tasks(tasks: list[Task]) -> None:
     '''
     print("\nALL TASKS\n")
     if not tasks:
-        print("There are currently no tasks.")
+        print("\nThere are currently no tasks.")
     else:
         for index, task in enumerate(tasks):
             card_display_task(task, index + 1)
@@ -400,18 +399,18 @@ def view_completed_tasks(tasks: list[Task], current_user: str) -> None:
     diplay in card format
     '''
     if current_user != "admin":
-        print("Sorry, only admin can view completed tasks. ")
+        print("\nSorry, only admin can view completed tasks. ")
         return
 
     # if no tasks
     if not tasks:
-        print("There are currently no tasks. ")
+        print("\nThere are currently no tasks. ")
         return
 
     completed_tasks = [task for task in tasks if task.completed == "Yes" ]
 
     if not completed_tasks:
-        print("There are no completed tasks yet. ")
+        print("\nThere are no completed tasks yet. ")
         return
 
     for index, task in enumerate(completed_tasks):
@@ -422,12 +421,12 @@ def view_completed_tasks(tasks: list[Task], current_user: str) -> None:
 def del_task(tasks: list[Task], current_user: str) -> None:
     # block non-admin users
     if current_user != "admin":
-        print("Sorry, only admin can delete tasks. ")
+        print("\nSorry, only admin can delete tasks. ")
         return
 
     # no tasks
     if not tasks:
-        print("There are currently no tasks to delete. ")
+        print("\nThere are currently no tasks to delete. ")
         return
 
     # Display summary of all tasks
@@ -461,7 +460,7 @@ def del_task(tasks: list[Task], current_user: str) -> None:
         try:
             selection_nr = int(selection)
         except ValueError:
-            print("Please enter either a number or 'm'. ")
+            print("\nPlease enter either a number or 'm'. ")
             continue
 
         if 1 <= selection_nr <= len(tasks):
@@ -470,13 +469,13 @@ def del_task(tasks: list[Task], current_user: str) -> None:
             print(f"Task deleted: {deleted.title}")
             return
         else:
-            print("That number is not on the list. ")
+            print("\nThat number is not on the list. ")
 
 
 # Display stats (admin only)
 def display_stats(tasks: list[Task], users: dict[str, str], current_user: str):
     if current_user != "admin":
-        print("Sorry, only admin users can view statistics. ")
+        print("\nSorry, only admin users can view statistics. ")
         return
 
     # if no overview files - create
@@ -485,7 +484,7 @@ def display_stats(tasks: list[Task], users: dict[str, str], current_user: str):
 
     # if still not overview files - return
     if not os.path.exists(TASKS_OVERVIEW_FILE) or not os.path.exists(USER_OVERVIEW_FILE):
-        print("We cant seem to generate reports at this time. ")
+        print("\nWe can't seem to generate reports at this time. ")
         return
 
     # Display
@@ -500,14 +499,27 @@ def display_stats(tasks: list[Task], users: dict[str, str], current_user: str):
 
 # Generate resports (admin only)
 def generate_reports(tasks: list[Task], users: dict[str, str], current_user: str):
+    '''
+    Tasks overview:
+    - loop through all tasks
+    - keep counters rolling
+    - calculate
+    - write to tasks_overview.txt
+
+    Users overview:
+    - look through all users
+    - keep counters rolling for their assigned task data measures
+    - calculate
+    - write to user_overview.txt for each users' stats
+    '''
     # Block is not admin
     if current_user != "admin":
-        print("Sorry, but only admin users can generate reports. ")
+        print("\nSorry, but only admin users can generate reports. ")
         return
 
     # If no tasks
     if not tasks:
-        print("There are currently no tasks to generate reports on. ")
+        print("\nThere are currently no tasks to generate reports on. ")
         return
 
     # TASKS OVERVIEW
@@ -544,7 +556,7 @@ def generate_reports(tasks: list[Task], users: dict[str, str], current_user: str
             file.write(f"Percentage of Tasks Overdue: {percentage_overdue}%\n")
 
     except Exception as e:
-        print(f"Error: {e}")
+        print(f"\nError: {e}")
 
     # USERS OVERVIEW
     total_users = len(users)
@@ -603,9 +615,9 @@ def generate_reports(tasks: list[Task], users: dict[str, str], current_user: str
                 file.write(f"Percentage Uncompleted: {user_percentage_uncompleted}%\n")
                 file.write(f"Persentage Overdue: {user_percentage_overdue}%\n")
     except Exception as e:
-        print(f"Error in writing user overview: {e}")
+        print(f"\nError in writing user overview: {e}")
 
-    print("Success - reports generated. \n")
+    print("\nSuccess - reports generated. \n")
 
 
 # MY TASKS RELATED ----------------------------
@@ -645,12 +657,12 @@ def manage_my_tasks(tasks: list[Task], current_user: str, users: dict):
         try:
             selection = int(selection)
         except ValueError:
-            print("Be sure to enter a number from the table. ")
+            print("\nBe sure to enter a number from the table. ")
             continue
 
         # validate - is on my tasks list
         if selection not in my_task_lookup:
-            print("Please enter a corresponding task number from the table. ")
+            print("\nPlease enter a corresponding task number from the table. ")
             continue
 
         # select the task
@@ -662,7 +674,7 @@ def manage_my_tasks(tasks: list[Task], current_user: str, users: dict):
 
         # Block edits if completed
         if selected_task.completed == "Yes":
-            print("Completed tasks can not be edited. ")
+            print("\nCompleted tasks can not be edited. ")
             continue
 
         # show submenu (my task edits)
@@ -692,7 +704,7 @@ def manage_my_tasks(tasks: list[Task], current_user: str, users: dict):
             change_username(selected_task, tasks, users)
 
         else:
-            print("Please choose an option from the menu. ")
+            print("\nPlease choose an option from the menu. ")
 
 
 # view_my_tasks() - (summary table view)
@@ -706,7 +718,7 @@ def view_my_tasks(tasks: list[Task], current_user: str) -> dict:
     R: my_tasks_lookup dict
     '''
     if not tasks:
-        print("There are currently no tasks. ")
+        print("\nhere are currently no tasks. ")
         return
 
     my_tasks_lookup = {}  # dict[int, int] (shown_number, index in tasks lists)
@@ -725,7 +737,7 @@ def view_my_tasks(tasks: list[Task], current_user: str) -> dict:
 
     # if no my_tasks
     if counter == 0:
-        print("You have no tasks assigned to you. ")
+        print("\nYou have no tasks assigned to you. ")
         return
 
     # Display table of tasks (summary)
@@ -743,7 +755,7 @@ def mark_as_complete(Task: Task, tasks: list[Task]):
     '''
     Task.mark_as_complete()
     save_all_tasks(tasks)
-    print("Success - marked as complete. ")
+    print("\nSuccess - marked as complete. ")
 
 
 # Change due date
@@ -764,18 +776,18 @@ def change_due_date(Task: Task, tasks: list[Task]) -> None:
         try:
             new_due_date_date = datetime.strptime(new_due_date_input, "%Y-%m-%d").date()
         except ValueError:
-            print("Please use the date format YYYY-MM-DD (eg. 2026-02-22). ")
+            print("\nPlease use the date format YYYY-MM-DD (eg. 2026-02-22). ")
             continue
 
         # if due date is before assigned_date
         if new_due_date_date < assigned_date_date:
-            print("Due date cannot be before assigned date. ")
+            print("\nDue date cannot be before assigned date. ")
             continue
 
         # change due date to new due date & save
         Task.change_due_date(new_due_date_input)
         save_all_tasks(tasks)
-        print("Success - due date updated. ")
+        print("\nSuccess - due date updated. ")
         return
 
 
@@ -792,10 +804,10 @@ def change_username(Task: Task, tasks: list[Task], users: dict) -> None:
         if new_username_input and new_username_input in users:
             Task.change_username(new_username_input)
             save_all_tasks(tasks)
-            print("Success - task reassigned ")
+            print("\nSuccess - task reassigned ")
             return
         else:
-            print("Please enter a registered username. ")
+            print("\nPlease enter a registered username. ")
 
 
 # ==== LISTS + VARIABLES + PREP ====
@@ -870,8 +882,8 @@ while True:
 
     # exit
     elif menu_choice == 'e':
-        print('Goodbye!!!')
+        print('\nGoodbye!!!')
         exit()
 
     else:
-        print("Please choose an option from the menu. ")
+        print("\nPlease choose an option from the menu. ")
