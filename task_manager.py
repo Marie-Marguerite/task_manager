@@ -6,6 +6,8 @@ import os
 BASE_DIR = os.path.dirname(__file__)
 USERS_FILE = os.path.join(BASE_DIR, "user.txt")
 TASKS_FILE = os.path.join(BASE_DIR, "tasks.txt")
+TASKS_OVERVIEW_FILE = os.path.join(BASE_DIR, "tasks_overview.txt")
+USER_OVERVIEW_FILE = os.path.join(BASE_DIR, "user_overview.txt")
 
 
 # *==== HELPERS ====
@@ -160,7 +162,7 @@ def save_all_tasks(tasks):
 
 
 # Card display task
-def card_display_task(task, display_nr: int | None = None) -> None:  # ? please explain how it works to make an argument optional
+def card_display_task(task, display_nr: int | None = None) -> None:
     print("-" * 40)
     if display_nr is not None:
         print(f"Task #{display_nr}")
@@ -471,6 +473,141 @@ def del_task(tasks: list[Task], current_user: str) -> None:
             print("That number is not on the list. ")
 
 
+# Display stats (admin only)
+def display_stats(tasks: list[Task], users: dict[str, str], current_user: str):
+    if current_user != "admin":
+        print("Sorry, only admin users can view statistics. ")
+        return
+
+    # if no overview files - create
+    if not os.path.exists(TASKS_OVERVIEW_FILE) or not os.path.exists(USER_OVERVIEW_FILE):
+        generate_reports(tasks, users, current_user)
+
+    # if still not overview files - return
+    if not os.path.exists(TASKS_OVERVIEW_FILE) or not os.path.exists(USER_OVERVIEW_FILE):
+        print("We cant seem to generate reports at this time. ")
+        return
+
+    # Display
+    print("\nTASK OVERVIEW\n")
+    with open(TASKS_OVERVIEW_FILE, "r", encoding="utf-8") as file:
+        print(file.read())
+
+    print("\nUSER OVERVIEW\n")
+    with open(USER_OVERVIEW_FILE, "r", encoding="utf-8") as file:
+        print(file.read())
+
+
+# Generate resports (admin only)
+def generate_reports(tasks: list[Task], users: dict[str, str], current_user: str):
+    # Block is not admin
+    if current_user != "admin":
+        print("Sorry, but only admin users can generate reports. ")
+        return
+
+    # If no tasks
+    if not tasks:
+        print("There are currently no tasks to generate reports on. ")
+        return
+
+    # TASKS OVERVIEW
+    # Prep counters
+    total_tasks = len(tasks)
+    total_completed = 0
+    total_uncompleted = 0
+    total_uncompleted_overdue = 0
+
+    today = date.today()
+
+    # Loop through tasks and count
+    for task in tasks:
+        due_date = date.fromisoformat(task.due_date)
+        if task.completed == "Yes":
+            total_completed += 1
+        else:
+            total_uncompleted += 1
+            if due_date < today:
+                total_uncompleted_overdue += 1
+
+    # Calculations
+    percentage_completed = round((total_completed / total_tasks) * 100, 2)
+    percentage_overdue = round((total_uncompleted_overdue / total_tasks) * 100, 2)
+
+    # Write data to tasks_overview.txt
+    try:
+        with open(TASKS_OVERVIEW_FILE, "w", encoding="utf-8") as file:
+            file.write(f"Total Tasks: {total_tasks}\n")
+            file.write(f"Total Tasks Completed: {total_completed}\n")
+            file.write(f"Total Tasks Uncompleted: {total_uncompleted}\n")
+            file.write(f"Total Tasks Overdue: {total_uncompleted_overdue}\n")
+            file.write(f"Percentage of Tasks Completed: {percentage_completed}%\n")
+            file.write(f"Percentage of Tasks Overdue: {percentage_overdue}%\n")
+
+    except Exception as e:
+        print(f"Error: {e}")
+
+    # USERS OVERVIEW
+    total_users = len(users)
+
+    try:
+        with open(USER_OVERVIEW_FILE, "w", encoding="utf-8") as file:
+
+            file.write(f"Total Users: {total_users}\n")
+            file.write(f"Total Tasks: {total_tasks}\n")
+
+            # loop through users
+            for username in users:
+
+                user_assigned = 0
+                user_completed = 0
+                user_uncompleted = 0
+                user_overdue = 0
+
+                # count only this users's tasks
+                for task in tasks:
+                    # assigned
+                    if task.username == username:
+                        user_assigned += 1
+
+                        # completed
+                        if task.completed == "Yes":
+                            user_completed += 1
+                        # uncompleted
+                        else:
+                            user_uncompleted += 1
+
+                            # overdue
+                            due_date = date.fromisoformat(task.due_date)
+                            if due_date < today:
+                                user_overdue += 1
+
+                # Calculations
+                # Check if user has no tasks assigned
+                if user_assigned > 0:
+                    percentage_assigned = round((user_assigned / total_tasks)*100, 2)
+                    user_percentage_completed = round((user_completed / user_assigned)*100, 2)
+                    user_percentage_uncompleted = round((user_uncompleted / user_assigned)*100, 2)
+                    user_percentage_overdue = round((user_overdue / user_assigned)*100, 2)
+                else:
+                    percentage_assigned = 0
+                    user_percentage_completed = 0
+                    user_percentage_uncompleted = 0
+                    user_percentage_overdue = 0
+
+                # write to users_overview.txt
+                file.write("------\n")
+                file.write(f"USER: {username.upper()}\n")
+                file.write(f"Tasks Assigned: {user_assigned}\n")
+                file.write(f"Percentage Assigned: {percentage_assigned}%\n")
+                file.write(f"Persentage Completed: {user_percentage_completed}%\n")
+                file.write(f"Percentage Uncompleted: {user_percentage_uncompleted}%\n")
+                file.write(f"Persentage Overdue: {user_percentage_overdue}%\n")
+    except Exception as e:
+        print(f"Error in writing user overview: {e}")
+
+    print("Success - reports generated. \n")
+
+
 # MY TASKS RELATED ----------------------------
 def manage_my_tasks(tasks: list[Task], current_user: str, users: dict):
     '''
@@ -532,7 +669,7 @@ def manage_my_tasks(tasks: list[Task], current_user: str, users: dict):
         my_task_menu_choice = input(
             "\nMY TASKS MENU\n"
             "d - view task details\n"
-            "c - complete a task"
+            "c - complete a task\n"
             "cd - change due date\n"
             "rt - reassign task\n"
             "-1 - back to my tasks table\n"
@@ -684,6 +821,8 @@ while True:
             "vm - view my tasks\n"
             "vc - view completed tasks\n"
             "del - delete tasks\n"
+            "ds - display statistics\n"
+            "gr - generate reports\n"
             "e - exit\n"
             ).strip().lower()
 
@@ -720,6 +859,14 @@ while True:
     # delete task (admin only)
     elif menu_choice == "del":
         del_task(tasks, current_user)
+
+    # display stats (admin only)
+    elif menu_choice == "ds":
+        display_stats(tasks, users, current_user)
+
+    # generate reports (admin only)
+    elif menu_choice == "gr":
+        generate_reports(tasks, users, current_user)
 
     # exit
     elif menu_choice == 'e':
